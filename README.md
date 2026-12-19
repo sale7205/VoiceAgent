@@ -1,4 +1,4 @@
-# AudioCodex
+# AudioAgent
 
 Fine-tune [Qwen3-TTS 1.7B](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base) on your own voice once, then turn any text into speech that sounds like you.
 
