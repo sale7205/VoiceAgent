@@ -16,7 +16,7 @@ def cell(kind, source):
 
 
 cell("markdown", """
-# AudioCodex · Fine-tune Qwen3-TTS on your own voice
+# VoiceAgent · Fine-tune Qwen3-TTS on your own voice
 
 Before running: attach your **private** dataset (`voice_dataset.zip` from `slicer/export_dataset.py`),
 turn **Internet** on and choose a **GPU T4** accelerator. Keep this notebook private too, because its

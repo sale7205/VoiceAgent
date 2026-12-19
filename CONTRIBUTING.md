@@ -1,4 +1,4 @@
-# Contributing to AudioCodex
+# Contributing to VoiceAgent
 
 For a bug report, include your operating system, Python version, GPU, command and the smallest relevant error message. Remove personal paths, transcripts, tokens and private repository names. Use synthetic inputs for examples.
 

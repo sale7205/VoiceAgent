@@ -1,15 +1,29 @@
-# AudioAgent
+![VoiceAgent — Qwen3-TTS LoRA fine-tuning](docs/voiceagent.svg)
 
-Fine-tune [Qwen3-TTS 1.7B](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base) on your own voice once, then turn any text into speech that sounds like you.
+[![CPU checks](https://github.com/sale7205/VoiceAgent/actions/workflows/tests.yml/badge.svg)](https://github.com/sale7205/VoiceAgent/actions/workflows/tests.yml)
+[![Base model](https://img.shields.io/badge/Qwen3--TTS-1.7B-716abf)](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base)
+[![MIT code](https://img.shields.io/badge/code-MIT-29608a)](LICENSE)
 
-- Prepare English recordings locally with Whisper and review the resulting clips.
-- Fine-tune with LoRA on your own NVIDIA GPU or in the optional Kaggle notebook.
-- Export a standalone model and generate speech locally without a reference clip.
+**Train a voice once, then generate speech locally from text alone.** VoiceAgent turns English recordings into a reviewed dataset, fine-tunes Qwen3-TTS with LoRA and exports a standalone voice model. After export, the speaker vector lives in the checkpoint, so you can put the reference WAV away.
 
-```text
-recordings/  →  transcribe  →  slice  →  you review  →  export  →  fine-tune  →  speak
-                └────────── your computer ──────────────────┘     Kaggle or local GPU
+[Setup](#set-up) · [Kaggle notebook](training/kaggle_finetune.ipynb) · [Local training](#option-b-your-own-nvidia-gpu) · [Inference](#6-text-to-speech) · [Model details](#how-it-works)
+
+## What you get
+
+| Stage | Where it runs | Output |
+| --- | --- | --- |
+| Transcribe and slice with Whisper | Your computer | Short WAV clips and an editable CSV |
+| Review and export | Your computer | Training and validation splits plus a reference clip |
+| Fine-tune the talker | Local NVIDIA GPU or Kaggle | A merged model with a named speaker |
+| Generate speech | Your computer | WAV audio from a sentence, file or interactive prompt |
+
+After training, this is the entire inference command for a single installed voice.
+
+```bash
+python speak.py --text "The train leaves at six. Can you meet me at the station?"
 ```
+
+**Model access.** The training scripts download [Qwen’s public 1.7B base weights](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base). This repository contains the training and inference code. You supply your own recordings and keep your personal model private.
 
 > **Only clone your own voice, or one whose owner has clearly agreed.** Tell listeners when speech is generated.
 
@@ -18,10 +32,10 @@ recordings/  →  transcribe  →  slice  →  you review  →  export  →  fin
 - Python 3.10 to 3.12 and [ffmpeg](https://ffmpeg.org/download.html) (`brew install ffmpeg`, or `sudo apt install ffmpeg`)
 - 15 to 20 minutes of your voice. Aim for at least 10 minutes left after slicing
 
-| Task | Hardware and tested limits |
+| Task | Hardware and setup |
 |---|---|
 | Prepare recordings | CPU or GPU. A Mac works for this step. |
-| Train locally | NVIDIA GPU on Linux or Windows with WSL2. Tested on a 16 GB T4. Smaller cards are untested. |
+| Train locally | NVIDIA GPU on Linux or Windows with WSL2. The default configuration targets a 16 GB T4. |
 | Train on Kaggle | A GPU session with internet access. Account verification may be required. Free GPU availability and quotas vary. |
 | Generate speech | NVIDIA GPU recommended. Apple Silicon and CPU are less tested and use full precision. Allow about 7 GB for 1.7B parameters alone, plus memory for the tokenizer, runtime and audio. |
 
@@ -29,9 +43,11 @@ Allow several GB of disk space each for the base model and exported voice. The f
 
 ## Set up
 
-Clone or download this repo, open a terminal in its folder, then run:
+Use a compatible Python version and install FFmpeg first.
 
 ```bash
+git clone https://github.com/sale7205/VoiceAgent.git
+cd VoiceAgent
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
@@ -89,7 +105,7 @@ This creates `data/voice_dataset.zip` for Kaggle and `data/dataset/` for local t
 1. On [Kaggle](https://www.kaggle.com/datasets), create a **new dataset** and upload `data/voice_dataset.zip`. Keep it **private**.
 2. Create a **new notebook**, choose **File → Import Notebook** and select [`training/kaggle_finetune.ipynb`](training/kaggle_finetune.ipynb). Keep it private too.
 3. In the notebook's side panel, add your dataset as an input, set the accelerator to **GPU T4** and turn **Internet** on.
-4. Choose **Run All**. In one run on a 16 GB T4, about 12 minutes of clips took 27 minutes in total. Your runtime will vary.
+4. Choose **Run All**. The notebook prepares the base model, trains adapters and packages the selected checkpoint.
 5. Listen to the samples. You can type your own text in the "Speak with your new voice" cell.
 6. Download `my_voice_model.zip` from the Output panel. It is several GB. Then **stop the session** to save your weekly GPU quota.
 7. Unzip it inside a folder called `models/` in this repo, so that you have `models/my_voice/config.json`.
@@ -168,7 +184,9 @@ Run `python speak.py` with no text to keep the model loaded and type one line af
 
 ## How it works
 
-Training adds small LoRA adapters (rank 16) to the attention layers of the model's main speech network and leaves everything else frozen. It uses fp16 so it runs on a T4. A speaker vector from your reference clip is stored with the merged weights, so the exported model needs no reference audio.
+The [adapter code](training/audiocodex_model.py) attaches rank-16 LoRA layers to the talker’s self-attention projections (`q_proj`, `k_proj`, `v_proj`, `o_proj`). The base parameters stay frozen. Training uses mixed precision.
+
+The [export step](training/audiocodex_eval.py) merges the adapters, saves the speaker vector and reloads the named voice. This trades a larger standalone checkpoint for a simpler inference command. Keep the checkpoint private even if you delete the source audio.
 
 By default the exporter holds out the final 12% of rows (rounded, at least one clip) of each recording with at least eight clips. If all recordings are shorter, it takes the last rows across the dataset. Keep the CSV in recording order. Validation loss measures how well the model predicts held-out speech. Listen to the samples before choosing the voice you prefer.
 
