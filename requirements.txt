@@ -1,0 +1,4 @@
+# Preparing the dataset (steps 1 to 3). Also needs ffmpeg installed on the system.
+faster-whisper==1.2.1
+numpy
+soundfile

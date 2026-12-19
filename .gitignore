@@ -1,0 +1,51 @@
+# Your voice and everything made from it. Never commit these.
+/recordings/*
+!/recordings/README.md
+/data/
+/runs/
+/models/
+*.wav
+*.m4a
+*.mp3
+*.flac
+*.aac
+*.ogg
+*.opus
+*.aif
+*.aiff
+*.mp4
+*.mov
+*.zip
+*.safetensors
+*.pt
+
+# Secrets
+.env
+kaggle.json
+
+# Local environment
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.DS_Store
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+
+# Additional credentials and local artifacts
+.env.*
+!.env.example
+*.pem
+*.key
+*.pth
+*.ckpt
+*.onnx
+*.npy
+*.npz
+*.log
+*.words.json
+metadata.csv
+*_raw.jsonl
+ref_transcript.txt
+audiocodex_manifest.json
