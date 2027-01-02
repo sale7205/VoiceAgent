@@ -35,8 +35,18 @@ def main():
     parser.add_argument("--seed", type=int, default=42, help="Change this to get a different take (default: 42)")
     parser.add_argument("--device", help="cuda:0, mps or cpu (default: the best one available)")
     args = parser.parse_args()
+    if args.file is not None:
+        if not args.file.is_file():
+            sys.exit(
+                f"Input text file not found: {args.file}. Check the --file path and try again."
+            )
+        try:
+            text = args.file.read_text(encoding="utf-8")
+        except OSError as exc:
+            sys.exit(f"Could not read --file {args.file}: {exc}. Check the file path.")
+    else:
+        text = args.text
     model = find_model(args.model)
-    text = args.file.read_text(encoding="utf-8") if args.file else args.text
     if text is not None and not text.strip():
         sys.exit("There is no text to speak.")
 
