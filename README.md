@@ -88,6 +88,11 @@ Open `data/metadata.csv` in a spreadsheet (see the [fictional example](examples/
 - Delete the row of any clip with noise, a cut-off word or a bad take.
 - Leave `split` empty. The next step holds back some clips to check the training.
 
+In a spreadsheet, type `She said, "Wait here."` directly into one `text` cell.
+If you edit the CSV in a text editor, wrap the whole transcript in double quotes
+and double each quote inside it. The same cell becomes `"She said, ""Wait here."""`.
+This keeps the comma inside the transcript and the next column in place.
+
 You can add recordings later and run step 2 again. Rows you have already reviewed are kept.
 
 ## 4. Export the dataset
