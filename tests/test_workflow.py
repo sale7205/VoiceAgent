@@ -38,6 +38,30 @@ class WorkflowTests(unittest.TestCase):
         self.cut()
         self.meta.write_text(self.meta.read_text().replace("easy", "reviewed"))
 
+    def test_missing_metadata_headers(self):
+        for content, missing in [
+            ("", "filename, text"),
+            ("text\nsynthetic transcript\n", "filename"),
+            ("filename\n", "text"),
+            ("source\nsynthetic transcript\n", "filename, text"),
+        ]:
+            with self.subTest(missing=missing, empty=not content):
+                self.meta.write_text(content, encoding="utf-8")
+                with self.assertRaises(SystemExit) as error:
+                    export_dataset.read_rows(self.data)
+                self.assertEqual(str(error.exception), f"metadata.csv missing required columns: {missing}")
+
+    def test_required_metadata_columns_only(self):
+        with self.meta.open(encoding="utf-8-sig", newline="") as f:
+            rows = list(csv.DictReader(f))
+        with self.meta.open("w", encoding="utf-8-sig", newline="") as f:
+            writer = csv.DictWriter(f, ["text", "filename"], extrasaction="ignore")
+            writer.writeheader()
+            writer.writerows(rows)
+        clips = export_dataset.read_rows(self.data)
+        self.assertEqual([clip["text"] for clip in clips], [row["text"] for row in rows])
+        self.assertTrue(all(clip["source"] == clip["split"] == "" for clip in clips))
+
     def cut(self, *args):
         with patch.object(sys, "argv", ["slice_dataset.py", "--data", str(self.data), *args]):
             slice_dataset.main()
