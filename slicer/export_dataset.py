@@ -26,7 +26,12 @@ def read_rows(data):
         sys.exit(f"{meta} does not exist. Run slicer/slice_dataset.py first.")
     rows, seen = [], set()
     with meta.open(newline="", encoding="utf-8-sig") as f:
-        for row in csv.DictReader(f):
+        reader = csv.DictReader(f)
+        fields = reader.fieldnames or []
+        missing = [key for key in ("filename", "text") if key not in fields]
+        if missing:
+            sys.exit(f"metadata.csv missing required columns: {', '.join(missing)}")
+        for row in reader:
             name, text = Path(row["filename"]), row["text"].strip()
             if name.parent != Path("clips") or name in seen:
                 sys.exit(f"Invalid or duplicate filename in metadata.csv: {name}")
