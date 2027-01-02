@@ -25,6 +25,7 @@ def read_rows(data):
     if not meta.exists():
         sys.exit(f"{meta} does not exist. Run slicer/slice_dataset.py first.")
     rows, seen = [], set()
+    skipped = 0
     with meta.open(newline="", encoding="utf-8-sig") as f:
         reader = csv.DictReader(f)
         fields = reader.fieldnames or []
@@ -32,7 +33,11 @@ def read_rows(data):
         if missing:
             sys.exit(f"metadata.csv missing required columns: {', '.join(missing)}")
         for row in reader:
-            name, text = Path(row["filename"]), row["text"].strip()
+            # DictReader stores unexpected extra columns under the None key.
+            if None not in row and not any((value or "").strip() for value in row.values()):
+                skipped += 1
+                continue
+            name, text = Path(row["filename"] or ""), (row["text"] or "").strip()
             if name.parent != Path("clips") or name in seen:
                 sys.exit(f"Invalid or duplicate filename in metadata.csv: {name}")
             if not text:
@@ -47,6 +52,12 @@ def read_rows(data):
             if split not in ("", "train", "val"):
                 sys.exit(f"{name}: split must be train, val or empty, not '{split}'.")
             rows.append(dict(name=name, text=text, source=row.get("source", ""), seconds=seconds, split=split))
+    if not rows:
+        if skipped:
+            unit = "row" if skipped == 1 else "rows"
+            sys.exit(f"No usable clips in metadata.csv. Skipped {skipped} blank {unit}. "
+                     "Add filenames and transcripts or run slicer/slice_dataset.py again.")
+        sys.exit("metadata.csv has no clip rows. Run slicer/slice_dataset.py first.")
     if len(rows) < 2:
         sys.exit("At least 2 clips are needed: one to train on and one to validate with.")
     return rows

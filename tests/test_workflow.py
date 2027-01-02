@@ -51,6 +51,26 @@ class WorkflowTests(unittest.TestCase):
                     export_dataset.read_rows(self.data)
                 self.assertEqual(str(error.exception), f"metadata.csv missing required columns: {missing}")
 
+    def test_empty_export_explains_why(self):
+        for rows, reason in [
+            ("", "metadata.csv has no clip rows"),
+            (",\n", "Skipped 1 blank row\\."),
+            (",\n  ,  \n", "Skipped 2 blank rows"),
+            ("clips/sample_0001.wav,\n", "has no text"),
+            ("clips/sample_0001.wav\n", "has no text"),
+        ]:
+            with self.subTest(rows=rows):
+                self.meta.write_text("filename,text\n" + rows, encoding="utf-8")
+                with self.assertRaisesRegex(SystemExit, reason):
+                    export_dataset.export(self.data, "demo")
+                self.assertFalse((self.data / "voice_dataset.zip").exists())
+
+    def test_blank_rows_do_not_hide_valid_clips(self):
+        expected = export_dataset.read_rows(self.data)
+        with self.meta.open("a", encoding="utf-8") as f:
+            f.write("\n,\n")
+        self.assertEqual(export_dataset.read_rows(self.data), expected)
+
     def test_required_metadata_columns_only(self):
         with self.meta.open(encoding="utf-8-sig", newline="") as f:
             rows = list(csv.DictReader(f))
