@@ -91,6 +91,21 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(paths, set(self.data.glob("clips/*.wav")))
         self.assertEqual(len(paths), 2)
 
+    def test_quoted_transcripts_survive_export(self):
+        self.meta.write_text(
+            'filename,text,split\n'
+            'clips/sample_0001.wav,"She said, ""Wait here.""",train\n'
+            'clips/sample_0002.wav,"""All right,"" he replied.",val\n',
+            encoding="utf-8",
+        )
+        export_dataset.export(self.data, "demo", "clips/sample_0001.wav")
+        with zipfile.ZipFile(self.data / "voice_dataset.zip") as archive:
+            train = json.loads(archive.read("train_raw.jsonl"))
+            val = json.loads(archive.read("val_raw.jsonl"))
+            self.assertEqual(train["text"], 'She said, "Wait here."')
+            self.assertEqual(val["text"], '"All right," he replied.')
+            self.assertEqual(archive.read("ref_transcript.txt").decode().splitlines(), [train["text"]])
+
     def test_reference_and_archive(self):
         with self.assertRaisesRegex(SystemExit, "validation"):
             export_dataset.export(self.data, "demo", "clips/sample_0002.wav")
